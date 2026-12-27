@@ -25,6 +25,12 @@ use super::{
 pub(crate) const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 #[cfg(not(target_os = "wasi"))]
 const KEEPALIVE_TIME: Duration = Duration::from_secs(120);
+/// How long sent data may stay unacknowledged before the kernel closes the connection. Without it,
+/// a request sent on a connection that died silently waits for the kernel's retransmission limit,
+/// about 15 minutes by default. It does not limit a slow operation: the server's kernel
+/// acknowledges the request and the keepalive probes while the operation runs.
+#[cfg(target_os = "linux")]
+const TCP_USER_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// An async stream possibly using TLS.
 #[allow(clippy::large_enum_variant)]
@@ -154,6 +160,8 @@ async fn tcp_try_connect(address: &SocketAddr) -> Result<TcpStream> {
         let sock_ref = socket2::SockRef::from(&stream);
         let conf = socket2::TcpKeepalive::new().with_time(KEEPALIVE_TIME);
         sock_ref.set_tcp_keepalive(&conf)?;
+        #[cfg(target_os = "linux")]
+        sock_ref.set_tcp_user_timeout(Some(TCP_USER_TIMEOUT))?;
     }
 
     Ok(stream)

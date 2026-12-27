@@ -243,7 +243,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 all-features = true
 
 [target.'cfg(not(wasi))'.dependencies]
-socket2 = "0.6"
+socket2 = { version = "0.6", features = ["all"] }
 
 # Target-specific dependencies for GSSAPI authentication
 [target.'cfg(not(windows))'.dependencies]
