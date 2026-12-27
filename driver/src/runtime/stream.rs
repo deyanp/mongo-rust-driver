@@ -345,3 +345,28 @@ impl AsyncWrite for AsyncStream {
         }
     }
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod test {
+    use tokio::net::TcpListener;
+
+    use super::{AsyncStream, TCP_USER_TIMEOUT};
+    use crate::options::ServerAddress;
+
+    #[tokio::test]
+    async fn connect_sets_tcp_user_timeout() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = ServerAddress::Tcp {
+            host: "127.0.0.1".to_string(),
+            port: Some(listener.local_addr().unwrap().port()),
+        };
+
+        let AsyncStream::Tcp(stream) = AsyncStream::connect(address, None, None).await.unwrap()
+        else {
+            panic!("expected a TCP stream");
+        };
+
+        let timeout = socket2::SockRef::from(&stream).tcp_user_timeout().unwrap();
+        assert_eq!(timeout, Some(TCP_USER_TIMEOUT));
+    }
+}
